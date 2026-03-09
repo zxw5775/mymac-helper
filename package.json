@@ -1,0 +1,50 @@
+{
+  "name": "mymac",
+  "productName": "MyMac",
+  "version": "0.1.0",
+  "description": "MyMac 小管家：一个可持续扩展的 macOS 菜单栏小功能集合。",
+  "main": "src/main/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron .",
+    "pack:mac": "electron-builder --dir --mac",
+    "dist:mac": "electron-builder --mac dmg zip"
+  },
+  "keywords": [
+    "electron",
+    "macos",
+    "tray",
+    "wifi"
+  ],
+  "author": "zxw",
+  "license": "MIT",
+  "build": {
+    "appId": "com.zxw.mymac",
+    "productName": "MyMac",
+    "directories": {
+      "buildResources": "build",
+      "output": "dist"
+    },
+    "files": [
+      "package.json",
+      "src/**/*"
+    ],
+    "asar": true,
+    "mac": {
+      "category": "public.app-category.utilities",
+      "icon": "build/icon.icns",
+      "target": [
+        "dmg",
+        "zip"
+      ]
+    },
+    "dmg": {
+      "artifactName": "${productName}-${version}-${arch}.${ext}"
+    },
+    "artifactName": "${productName}-${version}-${arch}.${ext}"
+  },
+  "devDependencies": {
+    "electron": "^37.2.0",
+    "electron-builder": "^26.0.12"
+  }
+}

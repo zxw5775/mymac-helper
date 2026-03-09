@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MyMac 设置</title>
+    <link rel="icon" href="../assets/app-icon.svg" />
+    <style>
+      :root {
+        color-scheme: light dark;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        background: #f5f5f7;
+        color: #1d1d1f;
+      }
+
+      .layout {
+        display: grid;
+        grid-template-columns: 220px 1fr;
+        min-height: 100vh;
+      }
+
+      .sidebar {
+        padding: 20px 14px;
+        background: rgba(255, 255, 255, 0.84);
+        border-right: 1px solid rgba(60, 60, 67, 0.12);
+      }
+
+      .brand {
+        margin-bottom: 18px;
+      }
+
+      .brand-mark {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 10px;
+      }
+
+      .brand-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 12px;
+        flex-shrink: 0;
+      }
+
+      .brand h1 {
+        margin: 0;
+        font-size: 21px;
+      }
+
+      .brand p {
+        margin: 8px 0 0;
+        color: #6e6e73;
+        line-height: 1.5;
+        font-size: 12px;
+      }
+
+      .module-list {
+        display: grid;
+        gap: 8px;
+      }
+
+      .module-button {
+        appearance: none;
+        border: 1px solid transparent;
+        border-radius: 14px;
+        text-align: left;
+        padding: 12px 14px;
+        background: transparent;
+        color: inherit;
+        cursor: pointer;
+        transition: background-color 0.2s ease, border-color 0.2s ease;
+      }
+
+      .module-button span {
+        display: block;
+      }
+
+      .module-title {
+        font-size: 14px;
+        font-weight: 600;
+      }
+
+      .module-desc {
+        margin-top: 4px;
+        font-size: 12px;
+        color: #6e6e73;
+      }
+
+      .module-button.active {
+        background: rgba(0, 113, 227, 0.12);
+        border-color: rgba(0, 113, 227, 0.2);
+      }
+
+      .content {
+        padding: 20px;
+      }
+
+      .panel {
+        display: none;
+      }
+
+      .panel.active {
+        display: block;
+      }
+
+      .panel h2 {
+        margin: 0 0 6px;
+        font-size: 24px;
+      }
+
+      .panel .intro {
+        margin: 0 0 18px;
+        color: #6e6e73;
+        line-height: 1.5;
+        font-size: 13px;
+      }
+
+      .card {
+        background: rgba(255, 255, 255, 0.92);
+        border-radius: 18px;
+        padding: 18px;
+        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.08);
+      }
+
+      .stack {
+        display: grid;
+        gap: 12px;
+      }
+
+      .row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 10px 0;
+        border-bottom: 1px solid rgba(60, 60, 67, 0.12);
+      }
+
+      .row:last-child {
+        border-bottom: none;
+        padding-bottom: 0;
+      }
+
+      .row:first-child {
+        padding-top: 0;
+      }
+
+      .row-copy {
+        flex: 1;
+      }
+
+      .row-copy strong,
+      .row-copy span {
+        display: block;
+      }
+
+      .row-copy span {
+        margin-top: 5px;
+        color: #6e6e73;
+        line-height: 1.45;
+        font-size: 12px;
+      }
+
+      .status-grid,
+      .about-grid {
+        margin-top: 16px;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      .status-item,
+      .about-item {
+        border-radius: 16px;
+        background: rgba(0, 0, 0, 0.04);
+        padding: 12px 14px;
+      }
+
+      .status-item strong,
+      .status-item span,
+      .about-item strong,
+      .about-item span {
+        display: block;
+      }
+
+      .status-item span,
+      .about-item span {
+        margin-top: 6px;
+        font-size: 14px;
+        line-height: 1.45;
+      }
+
+      .about-header {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin-bottom: 14px;
+      }
+
+      .about-header .brand-icon {
+        width: 52px;
+        height: 52px;
+        border-radius: 16px;
+      }
+
+      .toolbar {
+        display: flex;
+        justify-content: flex-end;
+        margin-top: 14px;
+      }
+
+      button.primary {
+        appearance: none;
+        border: none;
+        background: #0071e3;
+        color: white;
+        border-radius: 999px;
+        padding: 10px 16px;
+        font-size: 14px;
+        cursor: pointer;
+      }
+
+      button.primary:disabled,
+      .module-button:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+
+      .message {
+        margin-top: 14px;
+        color: #6e6e73;
+        line-height: 1.5;
+        font-size: 12px;
+      }
+
+      .version-list {
+        margin: 16px 0 0;
+        padding-left: 18px;
+        color: #1d1d1f;
+      }
+
+      .version-list li {
+        margin: 8px 0;
+        line-height: 1.5;
+        font-size: 13px;
+      }
+
+      .switch {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        width: 48px;
+        height: 28px;
+      }
+
+      .switch input {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        margin: 0;
+        cursor: pointer;
+      }
+
+      .switch-track {
+        width: 48px;
+        height: 28px;
+        border-radius: 999px;
+        background: rgba(120, 120, 128, 0.32);
+        transition: background-color 0.2s ease;
+        position: relative;
+      }
+
+      .switch-track::after {
+        content: "";
+        position: absolute;
+        top: 3px;
+        left: 3px;
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        background: #ffffff;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+        transition: transform 0.2s ease;
+      }
+
+      .switch input:checked + .switch-track {
+        background: #34c759;
+      }
+
+      .switch input:checked + .switch-track::after {
+        transform: translateX(20px);
+      }
+
+      .switch input:disabled + .switch-track {
+        opacity: 0.55;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        body {
+          background: #111214;
+          color: #f5f5f7;
+        }
+
+        .sidebar {
+          background: rgba(28, 28, 30, 0.92);
+          border-right-color: rgba(255, 255, 255, 0.12);
+        }
+
+        .brand p,
+        .module-desc,
+        .panel .intro,
+        .row-copy span,
+        .message {
+          color: #a1a1a6;
+        }
+
+        .card {
+          background: rgba(28, 28, 30, 0.96);
+          box-shadow: none;
+        }
+
+        .row {
+          border-bottom-color: rgba(255, 255, 255, 0.12);
+        }
+
+        .status-item,
+        .about-item {
+          background: rgba(255, 255, 255, 0.06);
+        }
+
+        .module-button.active {
+          background: rgba(10, 132, 255, 0.18);
+          border-color: rgba(10, 132, 255, 0.22);
+        }
+
+        .version-list {
+          color: #f5f5f7;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="layout">
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="brand-mark">
+            <img class="brand-icon" src="../assets/app-icon.svg" alt="MyMac 图标" />
+            <h1>MyMac</h1>
+          </div>
+          <p>MyMac 小管家：一个可持续扩展的 macOS 菜单栏应用，网络联动只是当前第一个功能模块。</p>
+        </div>
+
+        <div class="module-list">
+          <button class="module-button" data-module="network" type="button">
+            <span class="module-title">网络联动 Wi‑Fi</span>
+            <span class="module-desc">根据网线状态自动开关 Wi‑Fi</span>
+          </button>
+          <button class="module-button" data-module="general" type="button">
+            <span class="module-title">通用设置</span>
+            <span class="module-desc">登录启动等应用基础能力</span>
+          </button>
+          <button class="module-button" data-module="about" type="button">
+            <span class="module-title">关于 MyMac</span>
+            <span class="module-desc">版本、版本内容与作者信息</span>
+          </button>
+        </div>
+      </aside>
+
+      <main class="content">
+        <section class="panel" data-panel="network">
+          <h2>网络联动 Wi‑Fi</h2>
+          <p class="intro">当检测到 Mac 插入网线时自动关闭 Wi‑Fi，拔掉网线时再自动打开。</p>
+
+          <div class="card">
+            <div class="stack">
+              <div class="row">
+                <div class="row-copy">
+                  <strong>自动根据网线控制 Wi‑Fi</strong>
+                  <span>开启后会持续轮询网络状态，并在有线网络连接时自动关闭 Wi‑Fi。</span>
+                </div>
+                <label class="switch" aria-label="自动根据网线控制 Wi‑Fi">
+                  <input id="autoWifiToggle" type="checkbox" />
+                  <span class="switch-track"></span>
+                </label>
+              </div>
+            </div>
+
+            <div class="status-grid">
+              <div class="status-item">
+                <strong>网线状态</strong>
+                <span id="ethernetStatus">检测中</span>
+              </div>
+              <div class="status-item">
+                <strong>Wi‑Fi 状态</strong>
+                <span id="wifiStatus">检测中</span>
+              </div>
+              <div class="status-item">
+                <strong>Wi‑Fi 设备</strong>
+                <span id="wifiDevice">检测中</span>
+              </div>
+              <div class="status-item">
+                <strong>最近同步</strong>
+                <span id="lastUpdated">检测中</span>
+              </div>
+            </div>
+
+            <div class="toolbar">
+              <button class="primary" id="refreshButton" type="button">立即检测</button>
+            </div>
+
+            <p class="message" id="message">初始化中…</p>
+          </div>
+        </section>
+
+        <section class="panel" data-panel="general">
+          <h2>通用设置</h2>
+          <p class="intro">这里管理应用自身的常驻与启动行为。</p>
+
+          <div class="card">
+            <div class="stack">
+              <div class="row">
+                <div class="row-copy">
+                  <strong>开机自动启动</strong>
+                  <span id="launchAtLoginHint">登录 macOS 后自动启动 MyMac，并常驻在右上角状态栏。</span>
+                </div>
+                <label class="switch" aria-label="开机自动启动">
+                  <input id="launchAtLoginToggle" type="checkbox" />
+                  <span class="switch-track"></span>
+                </label>
+              </div>
+              <div class="row">
+                <div class="row-copy">
+                  <strong>当前状态栏图标预览</strong>
+                  <span id="menuBarPreview">根据当前网络状态自动变化</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel" data-panel="about">
+          <h2>关于 MyMac</h2>
+          <p class="intro">这里展示当前应用图标、版本、版本内容和署名信息。</p>
+
+          <div class="card">
+            <div class="about-header">
+              <img class="brand-icon" src="../assets/app-icon.svg" alt="MyMac 图标" />
+              <div>
+                <strong id="aboutAppName">MyMac</strong>
+                <div id="aboutByline">by zxw | gpt5.4</div>
+              </div>
+            </div>
+
+            <div class="about-grid">
+              <div class="about-item">
+                <strong>当前版本</strong>
+                <span id="aboutVersion">v0.1.0</span>
+              </div>
+              <div class="about-item">
+                <strong>定位</strong>
+                <span>MyMac 小管家，一个可持续扩展的 macOS 菜单栏小功能集合</span>
+              </div>
+            </div>
+
+            <ul class="version-list" id="aboutVersionNotes">
+              <li>加载中…</li>
+            </ul>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script src="./renderer.js"></script>
+  </body>
+</html>
