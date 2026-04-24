@@ -10,7 +10,13 @@ const {
 } = require('electron');
 
 const { readSettings, writeSettings } = require('./store');
-const { evaluateNetworkState, syncWifiWithEthernet } = require('./network');
+const {
+  createEmptyCurrentNetwork,
+  evaluateNetworkState,
+  setCurrentNetworkProxyState,
+  setCurrentNetworkProxyStates,
+  syncWifiWithEthernet,
+} = require('./network');
 
 const APP_META = {
   displayName: 'MyMac',
@@ -18,30 +24,35 @@ const APP_META = {
   byline: 'by zxw | gpt5.4',
   versionNotes: [
     '定位为 MyMac 小管家，持续承载更多 Mac 小功能',
-    '当前首个模块为网络联动 Wi‑Fi',
+    '已支持当前网络与网络联动 Wi‑Fi 两个网络页签',
     '支持登录启动与模块化设置界面',
+    '0.2.0：新增「当前网络」页签，支持查看 TCP/IP、DNS，并一键开关 HTTP / HTTPS / SOCKS 代理',
+    '0.2.0：新增「切换网络时自动关闭全部代理」联动开关，配合网络联动 Wi‑Fi 使用',
   ],
 };
 
 const MODULES = [
-  { id: 'network', label: '网络联动 Wi‑Fi' },
+  { id: 'current-network', label: '当前网络' },
+  { id: 'wifi-link', label: '网络联动 Wi‑Fi' },
   { id: 'general', label: '通用设置' },
   { id: 'about', label: '关于 MyMac' },
 ];
 
-const FEATURE_MODULE_IDS = ['network'];
+const FEATURE_MODULE_IDS = ['current-network', 'wifi-link'];
 const GENERAL_MODULE_IDS = ['general', 'about'];
+const NETWORK_TABS = ['overview', 'tcpip', 'dns', 'proxy'];
 
 let tray = null;
 let trayIcon = null;
 let windowIcon = null;
 let mainWindow = null;
 let settings = null;
-let activeModule = 'network';
+let activeModule = 'current-network';
 let currentStatus = {
   ethernetConnected: false,
   wifiPower: null,
   wifiDevice: null,
+  currentNetwork: createEmptyCurrentNetwork(),
   lastUpdatedAt: null,
   message: '初始化中',
   error: null,
@@ -49,12 +60,40 @@ let currentStatus = {
 let monitorTimer = null;
 let isQuitting = false;
 
+function buildNetworkSignature(status) {
+  const currentNetwork = status?.currentNetwork;
+
+  return [
+    currentNetwork?.serviceName ?? '',
+    currentNetwork?.device ?? '',
+    currentNetwork?.tcpip?.ipAddress ?? '',
+    currentNetwork?.gateway ?? currentNetwork?.tcpip?.router ?? '',
+    status?.ethernetConnected ? 'wired' : 'not-wired',
+  ].join('|');
+}
+
+function hasKnownNetwork(status) {
+  return Boolean(status?.currentNetwork?.serviceName || status?.currentNetwork?.device);
+}
+
+function didNetworkSwitch(previousStatus, nextStatus) {
+  if (!hasKnownNetwork(previousStatus) || !hasKnownNetwork(nextStatus)) {
+    return false;
+  }
+
+  return buildNetworkSignature(previousStatus) !== buildNetworkSignature(nextStatus);
+}
+
 function normalizeModule(moduleId) {
-  return MODULES.some((module) => module.id === moduleId) ? moduleId : 'network';
+  return MODULES.some((module) => module.id === moduleId) ? moduleId : 'current-network';
 }
 
 function getModuleLabel(moduleId) {
   return MODULES.find((module) => module.id === moduleId)?.label ?? moduleId;
+}
+
+function normalizeNetworkTab(tabId) {
+  return NETWORK_TABS.includes(tabId) ? tabId : 'overview';
 }
 
 function canManageLoginItem() {
@@ -334,44 +373,65 @@ function maybeNotify(title, body) {
   new Notification({ title, body }).show();
 }
 
-function buildStatusMessage(result) {
+function buildStatusMessage(result, options = {}) {
+  const { proxiesDisabled = false } = options;
+
+  let message;
   if (!settings.autoWifiByEthernet) {
-    return '自动控制已关闭，仅展示当前网络状态';
+    message = '自动控制已关闭，仅展示当前网络状态';
+  } else if (result.changed && result.ethernetConnected) {
+    message = '检测到网线，已自动关闭 Wi‑Fi';
+  } else if (result.changed && !result.ethernetConnected) {
+    message = '未检测到网线，已自动开启 Wi‑Fi';
+  } else {
+    message = result.ethernetConnected ? '检测到网线，Wi‑Fi 已保持关闭' : '未检测到网线，Wi‑Fi 已保持开启';
   }
 
-  if (result.changed && result.ethernetConnected) {
-    return '检测到网线，已自动关闭 Wi‑Fi';
+  if (proxiesDisabled) {
+    return `${message}，并已自动关闭全部代理`;
   }
 
-  if (result.changed && !result.ethernetConnected) {
-    return '未检测到网线，已自动开启 Wi‑Fi';
-  }
+  return message;
+}
 
-  return result.ethernetConnected ? '检测到网线，Wi‑Fi 已保持关闭' : '未检测到网线，Wi‑Fi 已保持开启';
+function applyNetworkStateResult(result, message) {
+  currentStatus = {
+    ethernetConnected: result.ethernetConnected,
+    wifiPower: result.wifiPower,
+    wifiDevice: result.wifiDevice,
+    currentNetwork: result.currentNetwork ?? createEmptyCurrentNetwork(),
+    lastUpdatedAt: new Date().toISOString(),
+    message,
+    error: null,
+  };
 }
 
 async function refreshState(options = {}) {
   const { forceSync = false, notify = false } = options;
 
   try {
-    const result = forceSync && settings.autoWifiByEthernet
+    const previousStatus = currentStatus;
+    let result = forceSync && settings.autoWifiByEthernet
       ? await syncWifiWithEthernet()
       : await evaluateNetworkState();
+    const networkSwitched = didNetworkSwitch(previousStatus, result);
+    let proxiesDisabled = false;
 
-    currentStatus = {
-      ethernetConnected: result.ethernetConnected,
-      wifiPower: result.wifiPower,
-      wifiDevice: result.wifiDevice,
-      lastUpdatedAt: new Date().toISOString(),
-      message: buildStatusMessage(result),
-      error: null,
-    };
+    if (settings.autoDisableProxiesOnNetworkSwitch && networkSwitched) {
+      result = await setCurrentNetworkProxyStates(false, { allowNoConfigured: true });
+      proxiesDisabled = true;
+    }
+
+    applyNetworkStateResult(result, buildStatusMessage(result, { proxiesDisabled }));
 
     rebuildTrayMenu();
     sendState();
 
     if (notify && forceSync && settings.autoWifiByEthernet) {
-      maybeNotify(`${APP_META.displayName} 网络状态已同步`, getStatusLine());
+      const notificationBody = proxiesDisabled
+        ? `${getStatusLine()}，并已自动关闭全部代理`
+        : getStatusLine();
+      maybeNotify(`${APP_META.displayName} 网络状态已同步`, notificationBody);
     }
   } catch (error) {
     currentStatus = {
@@ -408,6 +468,12 @@ function registerIpc() {
     return buildState();
   });
 
+  ipcMain.handle('set-auto-disable-proxies-on-network-switch', async (_event, enabled) => {
+    persistSettings({ ...settings, autoDisableProxiesOnNetworkSwitch: Boolean(enabled) });
+    sendState();
+    return buildState();
+  });
+
   ipcMain.handle('set-launch-at-login', async (_event, enabled) => {
     persistSettings({ ...settings, launchAtLogin: Boolean(enabled) });
     applyLoginItemSettings(enabled);
@@ -421,8 +487,33 @@ function registerIpc() {
     return buildState();
   });
 
+  ipcMain.handle('set-network-tab', async (_event, tabId) => {
+    persistSettings({ ...settings, selectedNetworkTab: normalizeNetworkTab(tabId) });
+    sendState();
+    return buildState();
+  });
+
   ipcMain.handle('run-detect-now', async () => {
     await refreshState({ forceSync: settings.autoWifiByEthernet, notify: true });
+    return buildState();
+  });
+
+  ipcMain.handle('set-current-network-proxy-state', async (_event, protocol, enabled) => {
+    const result = await setCurrentNetworkProxyState(protocol, enabled);
+    const label = protocol === 'http' ? 'HTTP' : protocol === 'https' ? 'HTTPS' : 'SOCKS';
+    applyNetworkStateResult(result, `${label} 代理已${enabled ? '开启' : '关闭'}`);
+    rebuildTrayMenu();
+    sendState();
+    maybeNotify(`${APP_META.displayName} 网络代理已更新`, `${label} 代理已${enabled ? '开启' : '关闭'}`);
+    return buildState();
+  });
+
+  ipcMain.handle('set-current-network-proxies-enabled', async (_event, enabled) => {
+    const result = await setCurrentNetworkProxyStates(enabled);
+    applyNetworkStateResult(result, `当前网络代理已全部${enabled ? '开启' : '关闭'}`);
+    rebuildTrayMenu();
+    sendState();
+    maybeNotify(`${APP_META.displayName} 网络代理已更新`, `当前网络代理已全部${enabled ? '开启' : '关闭'}`);
     return buildState();
   });
 }
@@ -432,7 +523,11 @@ app.whenReady().then(() => {
     app.setActivationPolicy('accessory');
   }
 
-  settings = readSettings();
+  const persistedSettings = readSettings();
+  settings = {
+    ...persistedSettings,
+    selectedNetworkTab: normalizeNetworkTab(persistedSettings.selectedNetworkTab),
+  };
   activeModule = normalizeModule(settings.selectedModule);
 
   if (canManageLoginItem()) {

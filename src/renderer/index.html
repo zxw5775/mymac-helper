@@ -102,6 +102,7 @@
 
       .content {
         padding: 20px;
+        overflow: auto;
       }
 
       .panel {
@@ -124,11 +125,42 @@
         font-size: 13px;
       }
 
+      .panel-stack {
+        display: grid;
+        gap: 16px;
+      }
+
       .card {
         background: rgba(255, 255, 255, 0.92);
         border-radius: 18px;
         padding: 18px;
         box-shadow: 0 10px 24px rgba(0, 0, 0, 0.08);
+      }
+
+      .card-header,
+      .section-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 16px;
+      }
+
+      .card-header {
+        margin-bottom: 16px;
+      }
+
+      .card-header h3,
+      .section-header h4 {
+        margin: 0;
+        font-size: 18px;
+      }
+
+      .card-header p,
+      .section-header p {
+        margin: 6px 0 0;
+        color: #6e6e73;
+        line-height: 1.5;
+        font-size: 12px;
       }
 
       .stack {
@@ -197,6 +229,93 @@
         margin-top: 6px;
         font-size: 14px;
         line-height: 1.45;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+
+      .tabs {
+        display: grid;
+        gap: 8px;
+      }
+
+      .tab-button {
+        appearance: none;
+        border: 1px solid rgba(60, 60, 67, 0.12);
+        border-radius: 999px;
+        padding: 8px 14px;
+        background: rgba(0, 0, 0, 0.03);
+        color: inherit;
+        cursor: pointer;
+        font-size: 13px;
+        text-align: left;
+        transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+      }
+
+      .tab-button.active {
+        background: rgba(0, 113, 227, 0.12);
+        border-color: rgba(0, 113, 227, 0.2);
+        color: #005ecb;
+      }
+
+      .tab-panel {
+        display: none;
+      }
+
+      .tab-panel.active {
+        display: block;
+      }
+
+      .network-detail-layout {
+        display: grid;
+        grid-template-columns: 148px minmax(0, 1fr);
+        gap: 18px;
+        align-items: stretch;
+      }
+
+      .network-detail-nav {
+        height: 100%;
+        padding: 12px;
+        border-radius: 16px;
+        background: rgba(0, 0, 0, 0.035);
+        border: 1px solid rgba(60, 60, 67, 0.08);
+      }
+
+      .network-detail-content {
+        min-width: 0;
+        padding-left: 2px;
+      }
+
+      .section-header {
+        margin-bottom: 12px;
+      }
+
+      .toolbar {
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+        margin-top: 14px;
+        flex-wrap: wrap;
+      }
+
+      button.secondary {
+        appearance: none;
+        border: 1px solid rgba(60, 60, 67, 0.16);
+        background: rgba(0, 0, 0, 0.03);
+        color: inherit;
+        border-radius: 999px;
+        padding: 10px 16px;
+        font-size: 14px;
+        cursor: pointer;
+      }
+
+      .proxy-actions {
+        margin-top: 16px;
+      }
+
+      .proxy-status {
+        margin-top: 5px;
+        font-size: 12px;
+        color: #6e6e73;
       }
 
       .about-header {
@@ -212,12 +331,6 @@
         border-radius: 16px;
       }
 
-      .toolbar {
-        display: flex;
-        justify-content: flex-end;
-        margin-top: 14px;
-      }
-
       button.primary {
         appearance: none;
         border: none;
@@ -230,6 +343,7 @@
       }
 
       button.primary:disabled,
+      button.secondary:disabled,
       .module-button:disabled {
         opacity: 0.5;
         cursor: default;
@@ -304,6 +418,20 @@
         opacity: 0.55;
       }
 
+      @media (max-width: 860px) {
+        .network-detail-layout {
+          grid-template-columns: 1fr;
+        }
+
+        .tabs {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .tab-button {
+          text-align: center;
+        }
+      }
+
       @media (prefers-color-scheme: dark) {
         body {
           background: #111214;
@@ -319,6 +447,9 @@
         .module-desc,
         .panel .intro,
         .row-copy span,
+        .card-header p,
+        .section-header p,
+        .proxy-status,
         .message {
           color: #a1a1a6;
         }
@@ -337,9 +468,26 @@
           background: rgba(255, 255, 255, 0.06);
         }
 
+        .tab-button,
+        button.secondary {
+          background: rgba(255, 255, 255, 0.06);
+          border-color: rgba(255, 255, 255, 0.12);
+        }
+
+        .network-detail-nav {
+          background: rgba(255, 255, 255, 0.04);
+          border-color: rgba(255, 255, 255, 0.1);
+        }
+
         .module-button.active {
           background: rgba(10, 132, 255, 0.18);
           border-color: rgba(10, 132, 255, 0.22);
+        }
+
+        .tab-button.active {
+          background: rgba(10, 132, 255, 0.18);
+          border-color: rgba(10, 132, 255, 0.22);
+          color: #7fc0ff;
         }
 
         .version-list {
@@ -356,13 +504,17 @@
             <img class="brand-icon" src="../assets/app-icon.svg" alt="MyMac 图标" />
             <h1>MyMac</h1>
           </div>
-          <p>MyMac 小管家：一个可持续扩展的 macOS 菜单栏应用，网络联动只是当前第一个功能模块。</p>
+          <p>MyMac 小管家：把常用网络与系统小功能收进菜单栏，随手可看，随手可管。</p>
         </div>
 
         <div class="module-list">
-          <button class="module-button" data-module="network" type="button">
+          <button class="module-button" data-module="current-network" type="button">
+            <span class="module-title">当前网络</span>
+            <span class="module-desc">查看网络状态、TCP/IP、DNS 与代理</span>
+          </button>
+          <button class="module-button" data-module="wifi-link" type="button">
             <span class="module-title">网络联动 Wi‑Fi</span>
-            <span class="module-desc">根据网线状态自动开关 Wi‑Fi</span>
+            <span class="module-desc">根据网络状态自动管理 Wi‑Fi 与代理</span>
           </button>
           <button class="module-button" data-module="general" type="button">
             <span class="module-title">通用设置</span>
@@ -376,11 +528,213 @@
       </aside>
 
       <main class="content">
-        <section class="panel" data-panel="network">
-          <h2>网络联动 Wi‑Fi</h2>
-          <p class="intro">当检测到 Mac 插入网线时自动关闭 Wi‑Fi，拔掉网线时再自动打开。</p>
+        <section class="panel" data-panel="current-network">
+          <h2>当前网络</h2>
+          <p class="intro">查看当前活跃网络的连接信息，并在代理页签里直接一键开关 HTTP、HTTPS、SOCKS。</p>
 
           <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>网络详情</h3>
+                <p>按页签查看概览、TCP/IP、DNS 和代理配置。</p>
+              </div>
+              <button class="primary" id="currentNetworkRefreshButton" type="button">立即刷新</button>
+            </div>
+
+            <div class="network-detail-layout">
+              <div class="network-detail-nav">
+                <div class="tabs" role="tablist" aria-label="当前网络详情标签页">
+                  <button class="tab-button" data-network-tab="overview" type="button">概览</button>
+                  <button class="tab-button" data-network-tab="tcpip" type="button">TCP/IP</button>
+                  <button class="tab-button" data-network-tab="dns" type="button">DNS</button>
+                  <button class="tab-button" data-network-tab="proxy" type="button">代理</button>
+                </div>
+              </div>
+
+              <div class="network-detail-content">
+                <div class="tab-panel" data-network-tab-panel="overview">
+                  <div class="section-header">
+                    <div>
+                      <h4>概览</h4>
+                      <p>汇总当前网络、连接状态、接口、地址与代理摘要。</p>
+                    </div>
+                  </div>
+
+                  <div class="status-grid">
+                    <div class="status-item">
+                      <strong>当前网络</strong>
+                      <span id="currentNetworkService">检测中</span>
+                    </div>
+                    <div class="status-item">
+                      <strong>连接状态</strong>
+                      <span id="currentNetworkStatus">检测中</span>
+                    </div>
+                    <div class="status-item">
+                      <strong>连接类型</strong>
+                      <span id="currentNetworkType">检测中</span>
+                    </div>
+                    <div class="status-item">
+                      <strong>接口设备</strong>
+                      <span id="currentNetworkDevice">检测中</span>
+                    </div>
+                    <div class="status-item">
+                      <strong>硬件端口</strong>
+                      <span id="currentNetworkPort">检测中</span>
+                    </div>
+                    <div class="status-item">
+                      <strong>最近刷新</strong>
+                      <span id="currentNetworkUpdatedAt">检测中</span>
+                    </div>
+                    <div class="status-item">
+                      <strong>当前 IP</strong>
+                      <span id="overviewIpAddress">检测中</span>
+                    </div>
+                    <div class="status-item">
+                      <strong>默认网关</strong>
+                      <span id="overviewGateway">检测中</span>
+                    </div>
+                    <div class="status-item">
+                      <strong>DNS 摘要</strong>
+                      <span id="overviewDnsSummary">检测中</span>
+                    </div>
+                    <div class="status-item">
+                      <strong>代理摘要</strong>
+                      <span id="overviewProxySummary">检测中</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="tab-panel" data-network-tab-panel="tcpip">
+                  <div class="section-header">
+                    <div>
+                      <h4>TCP/IP</h4>
+                      <p>查看当前网络的地址、路由与硬件信息。</p>
+                    </div>
+                  </div>
+
+                  <div class="status-grid">
+                    <div class="status-item">
+                      <strong>IPv4 配置</strong>
+                      <span id="tcpipIpv4Config">检测中</span>
+                    </div>
+                    <div class="status-item">
+                      <strong>IP 地址</strong>
+                      <span id="tcpipIpAddress">检测中</span>
+                    </div>
+                    <div class="status-item">
+                      <strong>子网掩码</strong>
+                      <span id="tcpipSubnetMask">检测中</span>
+                    </div>
+                    <div class="status-item">
+                      <strong>路由器</strong>
+                      <span id="tcpipRouter">检测中</span>
+                    </div>
+                    <div class="status-item">
+                      <strong>IPv6</strong>
+                      <span id="tcpipIpv6Config">检测中</span>
+                    </div>
+                    <div class="status-item">
+                      <strong>MAC 地址</strong>
+                      <span id="tcpipEthernetAddress">检测中</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="tab-panel" data-network-tab-panel="dns">
+                  <div class="section-header">
+                    <div>
+                      <h4>DNS</h4>
+                      <p>查看手动设置与系统当前生效的 DNS 信息。</p>
+                    </div>
+                  </div>
+
+                  <div class="status-grid">
+                    <div class="status-item">
+                      <strong>当前 DNS</strong>
+                      <span id="dnsServers">检测中</span>
+                    </div>
+                    <div class="status-item">
+                      <strong>搜索域</strong>
+                      <span id="dnsSearchDomains">检测中</span>
+                    </div>
+                    <div class="status-item">
+                      <strong>DNS 来源</strong>
+                      <span id="dnsSource">检测中</span>
+                    </div>
+                    <div class="status-item">
+                      <strong>系统生效 DNS</strong>
+                      <span id="dnsEffectiveServers">检测中</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="tab-panel" data-network-tab-panel="proxy">
+                  <div class="section-header">
+                    <div>
+                      <h4>代理</h4>
+                      <p>保留现有代理地址配置，只切换代理服务的开启状态。</p>
+                    </div>
+                  </div>
+
+                  <div class="stack">
+                    <div class="row">
+                      <div class="row-copy">
+                        <strong>HTTP 代理</strong>
+                        <span id="httpProxyMeta">检测中</span>
+                        <div class="proxy-status" id="httpProxyStatus">检测中</div>
+                      </div>
+                      <label class="switch" aria-label="切换 HTTP 代理">
+                        <input id="httpProxyToggle" data-network-proxy-toggle="http" type="checkbox" />
+                        <span class="switch-track"></span>
+                      </label>
+                    </div>
+                    <div class="row">
+                      <div class="row-copy">
+                        <strong>HTTPS 代理</strong>
+                        <span id="httpsProxyMeta">检测中</span>
+                        <div class="proxy-status" id="httpsProxyStatus">检测中</div>
+                      </div>
+                      <label class="switch" aria-label="切换 HTTPS 代理">
+                        <input id="httpsProxyToggle" data-network-proxy-toggle="https" type="checkbox" />
+                        <span class="switch-track"></span>
+                      </label>
+                    </div>
+                    <div class="row">
+                      <div class="row-copy">
+                        <strong>SOCKS 代理</strong>
+                        <span id="socksProxyMeta">检测中</span>
+                        <div class="proxy-status" id="socksProxyStatus">检测中</div>
+                      </div>
+                      <label class="switch" aria-label="切换 SOCKS 代理">
+                        <input id="socksProxyToggle" data-network-proxy-toggle="socks" type="checkbox" />
+                        <span class="switch-track"></span>
+                      </label>
+                    </div>
+                  </div>
+
+                  <div class="toolbar proxy-actions">
+                    <button class="secondary" id="disableAllProxiesButton" type="button">全部关闭</button>
+                    <button class="primary" id="enableAllProxiesButton" type="button">全部开启</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel" data-panel="wifi-link">
+          <h2>网络联动 Wi‑Fi</h2>
+          <p class="intro">根据有线网络连接状态，自动管理 Wi‑Fi 开关，并可在切换网络时自动关闭代理。</p>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>联动设置</h3>
+                <p>管理 Wi‑Fi 自动切换策略和网络切换后的代理处理方式。</p>
+              </div>
+              <button class="primary" id="wifiRefreshButton" type="button">立即检测</button>
+            </div>
+
             <div class="stack">
               <div class="row">
                 <div class="row-copy">
@@ -389,6 +743,16 @@
                 </div>
                 <label class="switch" aria-label="自动根据网线控制 Wi‑Fi">
                   <input id="autoWifiToggle" type="checkbox" />
+                  <span class="switch-track"></span>
+                </label>
+              </div>
+              <div class="row">
+                <div class="row-copy">
+                  <strong>切换网络时自动关闭全部代理</strong>
+                  <span>检测到当前活跃网络发生切换后，自动关闭 HTTP、HTTPS、SOCKS 等已配置代理。</span>
+                </div>
+                <label class="switch" aria-label="切换网络时自动关闭全部代理">
+                  <input id="autoDisableProxiesOnNetworkSwitchToggle" type="checkbox" />
                   <span class="switch-track"></span>
                 </label>
               </div>
@@ -411,10 +775,6 @@
                 <strong>最近同步</strong>
                 <span id="lastUpdated">检测中</span>
               </div>
-            </div>
-
-            <div class="toolbar">
-              <button class="primary" id="refreshButton" type="button">立即检测</button>
             </div>
 
             <p class="message" id="message">初始化中…</p>
@@ -467,7 +827,7 @@
               </div>
               <div class="about-item">
                 <strong>定位</strong>
-                <span>MyMac 小管家，一个可持续扩展的 macOS 菜单栏小功能集合</span>
+                <span>把常用网络与系统小功能收进菜单栏，随手可看，随手可管</span>
               </div>
             </div>
 

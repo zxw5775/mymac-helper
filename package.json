@@ -1,7 +1,7 @@
 {
   "name": "mymac-helper",
   "productName": "MyMac",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "MyMac 小管家：一个可持续扩展的 macOS 菜单栏小功能集合。",
   "main": "src/main/main.js",
   "scripts": {

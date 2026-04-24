@@ -6,8 +6,10 @@ const { app } = require('electron');
 // 新增配置项时，优先补在这里，便于首次启动和旧配置升级时自动补齐默认值。
 const defaultSettings = {
   autoWifiByEthernet: true,
+  autoDisableProxiesOnNetworkSwitch: false,
   launchAtLogin: false,
-  selectedModule: 'network',
+  selectedModule: 'current-network',
+  selectedNetworkTab: 'overview',
 };
 
 // Electron 会为每个应用分配独立的 userData 目录，适合保存轻量本地配置。
